@@ -58,7 +58,7 @@ async function send(text) {
       <header><strong id="assistant-title">问 Ahua</strong><button ref="closeButton" aria-label="关闭对话" @click="open = false">关闭</button></header>
       <template v-if="chat">
         <div ref="log" class="assistant-log" role="log" aria-label="聊天记录">
-          <p v-if="!messages.length">可以问 AI 助手如何接入 API，也可以直接找 Ahua 本人。请勿发送密钥或密码。</p>
+          <p v-if="!messages.length">给 Ahua 客服留言，回复会显示在这里。请勿发送密钥或密码。</p>
           <article v-for="row in messages" :key="row.id" :class="{ guest: isGuest(row) }"><small>{{ author(row) }}</small><p>{{ row.content }}</p></article>
         </div>
         <button class="handoff" :disabled="busy" @click="send(humanRequest)">{{ humanRequest }}</button>
