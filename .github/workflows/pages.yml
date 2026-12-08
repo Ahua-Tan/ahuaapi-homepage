@@ -21,8 +21,57 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Check AI deployment settings
+        id: assistant-config
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          MODEL_KEY: ${{ secrets.AHUA_API_KEY }}
+          MODEL_NAME: ${{ vars.AHUA_MODEL }}
+        run: |
+          missing=()
+          [[ -n "$CF_TOKEN" ]] || missing+=(CLOUDFLARE_API_TOKEN)
+          [[ -n "$CF_ACCOUNT" ]] || missing+=(CLOUDFLARE_ACCOUNT_ID)
+          [[ -n "$MODEL_KEY" ]] || missing+=(AHUA_API_KEY)
+          [[ -n "$MODEL_NAME" ]] || missing+=(AHUA_MODEL)
+          if (( ${#missing[@]} )); then
+            echo "::notice::AI deployment awaits ${missing[*]}. Publishing homepage with human support."
+          else
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Index published Ahua API documentation
+        if: steps.assistant-config.outputs.ready == 'true'
+        run: python3 worker/index_docs.py
+      - name: Deploy assistant Worker
+        if: steps.assistant-config.outputs.ready == 'true'
+        id: assistant
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          wranglerVersion: "4.171.1"
+          command: deploy --keep-vars
+          secrets: |
+            AHUA_API_KEY
+            AHUA_MODEL
+        env:
+          AHUA_API_KEY: ${{ secrets.AHUA_API_KEY }}
+          AHUA_MODEL: ${{ vars.AHUA_MODEL }}
+      - name: Check deployed assistant
+        if: steps.assistant-config.outputs.ready == 'true'
+        env:
+          ASSISTANT_URL: ${{ steps.assistant.outputs.deployment-url }}
+        run: |
+          [[ "$ASSISTANT_URL" == https://* ]]
+          curl --silent --show-error --fail --retry 4 --retry-all-errors --max-time 12 "${ASSISTANT_URL%/}/health"
+          curl --silent --show-error --fail --max-time 30 \
+            -H 'Origin: https://ahua-tan.github.io' -H 'Content-Type: application/json' \
+            --data '{"question":"OpenAI 兼容的 Base URL 怎么填？"}' "${ASSISTANT_URL%/}/ask" \
+            | python3 -c 'import json, sys; result = json.load(sys.stdin); assert "https://api.ahua.live/v1" in result["answer"] and result["sources"], "Document-grounded answer check failed"'
       - run: npm run build
         env:
+          VITE_ASSISTANT_URL: ${{ steps.assistant.outputs.deployment-url }}
           VITE_CHATWOOT_URL: ${{ vars.VITE_CHATWOOT_URL || 'https://app.chatwoot.com' }}
           VITE_CHATWOOT_INBOX_IDENTIFIER: ${{ vars.VITE_CHATWOOT_INBOX_IDENTIFIER || 'tsKWbocUZVqWCxkeKdbec37N' }}
       - uses: actions/upload-pages-artifact@v3
