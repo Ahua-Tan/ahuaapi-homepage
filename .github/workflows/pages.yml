@@ -20,7 +20,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npm run build
+        env:
+          VITE_CHATWOOT_URL: ${{ vars.VITE_CHATWOOT_URL }}
+          VITE_CHATWOOT_INBOX_IDENTIFIER: ${{ vars.VITE_CHATWOOT_INBOX_IDENTIFIER }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

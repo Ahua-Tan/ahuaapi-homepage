@@ -6,8 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test",
+    "assistant": "node --env-file-if-exists=.env.server server/index.js"
   },
-  "dependencies": { "vue": "^3.5.0" },
-  "devDependencies": { "@vitejs/plugin-vue": "^6.0.0", "vite": "^7.0.0" }
+  "dependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.0",
+    "vite": "^7.0.0"
+  }
 }

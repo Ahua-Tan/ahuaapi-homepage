@@ -56,3 +56,18 @@ https://ahua-tan.github.io/ahuaapi-homepage/logo-C2.svg
 ## License
 
 MIT
+## 在线 AI 助手与本人接待
+
+首页右下角的「问 Ahua」使用 Chatwoot **API 类型收件箱**。访客和坐席在同一对话中交流。入口未配置时会显示已有的 QQ 售后渠道。
+
+### 配置收件箱和机器人
+
+1. 在 Chatwoot 创建专用于匿名访客的 API 收件箱，记录它的公开 `identifier` 和后台数字 ID。将自己的坐席加入收件箱，显示名称设为「Ahua 本人」。在手机登录这个坐席账号并开启会话分配通知。
+2. 创建名为「Ahua AI 助手」的 AgentBot，绑定到上述收件箱并启用。将 **AgentBot 的 outgoing URL** 设置为 `https://你的服务域名/webhooks/chatwoot`。使用支持签名 AgentBot webhook 的 Chatwoot 版本。记录该机器人的 token 和 webhook 签名 secret。管理员或坐席的 API token 需能读取该收件箱的会话并分配给本人。
+3. 复制 `.env.server.example` 为 `.env.server`，填写 Chatwoot 域名、账号 ID、收件箱数字 ID、本人坐席 ID 和上一步的服务端凭据。`AHUA_MODEL` 填账号能用的模型 ID，`AHUA_API_KEY` 建议用客服专用限额令牌。未配置模型时，服务会将咨询转给本人。
+4. 在常驻服务器上使用 Node.js 22.18 或更高的兼容版本，运行 `npm run assistant`。默认监听本机 3100 端口，将 HTTPS webhook 路径反向代理至该端口。以单实例运行，并让 `CHAT_DB` 指向持久化可写目录中的 SQLite 文件，以便重启后继续重试。GitHub Pages 负责前端发布，机器人服务单独运行。
+5. 本地将 `.env.example` 复制为 `.env.local`。在 Pages 中使用仓库 **Settings → Secrets and variables → Actions → Variables**。两处均只需填写 `VITE_CHATWOOT_URL` 和 `VITE_CHATWOOT_INBOX_IDENTIFIER`。修改后重新构建。模型密钥、机器人 token、签名 secret 和坐席 token 均保存在服务器。确保浏览器可从实际首页域名访问 Chatwoot 的 `/public/api/`。
+
+### 验收
+
+运行 `npm test` 和 `npm run build`。上线后，使用实际嵌入的桌面首页发一条接入问题，再点「找 Ahua 本人」。在手机检查分配通知和聊天记录，亲自回复一条消息，然后在访客原窗口检查回复。窗口打开时每三秒刷新。会话依赖当前浏览器站点存储，禁用存储时仅在当前页面保留。模型请求失败时自动转人工，分配成功后发布转接提示。
