@@ -64,11 +64,25 @@ jobs:
           ASSISTANT_URL: ${{ steps.assistant.outputs.deployment-url }}
         run: |
           [[ "$ASSISTANT_URL" == https://* ]]
-          curl --silent --show-error --fail --retry 4 --retry-all-errors --max-time 12 "${ASSISTANT_URL%/}/health"
-          curl --silent --show-error --fail --max-time 30 \
-            -H 'Origin: https://ahua-tan.github.io' -H 'Content-Type: application/json' \
-            --data '{"question":"OpenAI 兼容的 Base URL 怎么填？"}' "${ASSISTANT_URL%/}/ask" \
-            | python3 -c 'import json, sys; result = json.load(sys.stdin); assert "https://api.ahua.live/v1" in result["answer"] and result["sources"], "Document-grounded answer check failed"'
+          base_url="${ASSISTANT_URL%/}"
+          curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 12 "$base_url/health"
+          # A newly deployed workers.dev route can briefly return 404 on some connections.
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+          for attempt in {1..6}; do
+            status=$(curl --silent --show-error --max-time 30 --output "$response_file" --write-out '%{http_code}' \
+              -H 'Origin: https://ahua-tan.github.io' -H 'Content-Type: application/json' \
+              --data '{"question":"OpenAI 兼容的 Base URL 怎么填？"}' "$base_url/ask")
+            if [[ "$status" != 404 || "$attempt" == 6 ]]; then
+              break
+            fi
+            sleep 3
+          done
+          if [[ "$status" != 200 ]]; then
+            echo "::error::Assistant /ask returned HTTP $status"
+            exit 1
+          fi
+          python3 -c 'import json, sys; result = json.load(sys.stdin); assert "https://api.ahua.live/v1" in result["answer"] and result["sources"], "Document-grounded answer check failed"' < "$response_file"
       - run: npm run build
         env:
           VITE_ASSISTANT_URL: ${{ steps.assistant.outputs.deployment-url }}
