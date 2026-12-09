@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { getNewApiData } from '../lib/newApi.js'
 
-const notice = ref('暂未获取站内公告。服务变动也可在「VIP 售后」的 QQ 频道查看。')
+const notice = ref('暂未获取站内公告。需要帮助时，可以通过售后邮箱或 QQ 群联系。')
 onMounted(async () => {
   try {
     const data = await getNewApiData('/api/notice');
@@ -20,6 +20,6 @@ onMounted(async () => {
 <section class="site-notice" aria-labelledby="site-notice-heading">
     <h2 id="site-notice-heading">站内公告</h2>
     <p id="site-notice-text" aria-live="polite">{{ notice }}</p>
-    <a href="#vip-support">查看 VIP 售后</a>
+    <a href="#vip-support">查看售后联系方式</a>
 </section>
 </template>

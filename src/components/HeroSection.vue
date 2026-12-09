@@ -28,7 +28,7 @@ const { content, status, copy } = useCopy('命令')
                   </svg>
                   接入指南
               </a>
-              <a href="#vip-support" class="btn btn-secondary">VIP 售后</a>
+              <a href="#vip-support" class="btn btn-secondary">售后支持</a>
           </div>
 
           <!-- API 代码预览 -->

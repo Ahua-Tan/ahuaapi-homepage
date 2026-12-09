@@ -5,11 +5,3 @@ dist/
 
 .env
 .env.*
-!.env.example
-!.env.server.example
-*.sqlite
-*.sqlite-*
-
-worker/docs.generated.json
-worker/.wrangler/
-worker/.dev.vars*
