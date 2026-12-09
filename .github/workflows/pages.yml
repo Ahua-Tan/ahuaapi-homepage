@@ -59,6 +59,7 @@ jobs:
           AHUA_API_KEY: ${{ secrets.AHUA_API_KEY }}
           AHUA_MODEL: ${{ vars.AHUA_MODEL }}
       - name: Check deployed assistant
+        id: assistant-smoke
         if: steps.assistant-config.outputs.ready == 'true'
         env:
           ASSISTANT_URL: ${{ steps.assistant.outputs.deployment-url }}
@@ -83,6 +84,50 @@ jobs:
             exit 1
           fi
           python3 -c 'import json, sys; result = json.load(sys.stdin); assert "https://api.ahua.live/v1" in result["answer"] and result["sources"], "Document-grounded answer check failed"' < "$response_file"
+      - name: Diagnose assistant upstream
+        if: failure() && steps.assistant-smoke.conclusion == 'failure'
+        env:
+          AHUA_API_KEY: ${{ secrets.AHUA_API_KEY }}
+          AHUA_MODEL: ${{ vars.AHUA_MODEL }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from urllib.error import HTTPError, URLError
+          from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = build_opener(NoRedirect())
+          model = os.environ['AHUA_MODEL']
+          headers = {'Authorization': 'Bearer ' + os.environ['AHUA_API_KEY'], 'Content-Type': 'application/json'}
+
+          def request(path, body=None):
+              req = Request('https://api.ahua.live/v1/' + path, data=body, headers=headers)
+              try:
+                  with opener.open(req, timeout=15) as response:
+                      print(f'{path} returned HTTP {response.status}')
+                      return json.load(response)
+              except HTTPError as error:
+                  print(f'{path} returned HTTP {error.code}')
+              except (URLError, TimeoutError, ValueError):
+                  print(f'{path} did not return a usable response')
+              return {}
+
+          models = request('models')
+          if isinstance(models.get('data'), list):
+              candidates = ['claude-haiku-4-5-20251001', 'gpt-5.6-luna', 'gpt-5.6-terra', 'gpt-5.6-sol', 'claude-sonnet-4-5-20250929', 'claude-sonnet-4-6']
+              available = {item['id'] for item in models['data'] if isinstance(item, dict) and 'id' in item}
+              print('Configured model listed:', model in available)
+              print('Available candidates:', ', '.join(item for item in candidates if item in available) or '(none)')
+          completion = request('chat/completions', json.dumps({
+              'model': model, 'stream': False, 'max_tokens': 64,
+              'messages': [{'role': 'user', 'content': 'Reply with OK.'}],
+          }).encode())
+          print('Completion includes choices:', bool(completion.get('choices')))
+          PY
       - run: npm run build
         env:
           VITE_ASSISTANT_URL: ${{ steps.assistant.outputs.deployment-url }}
