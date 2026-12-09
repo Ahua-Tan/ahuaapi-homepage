@@ -93,6 +93,7 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          import re
           from urllib.error import HTTPError, URLError
           from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -104,19 +105,59 @@ jobs:
           model = os.environ['AHUA_MODEL']
           headers = {'Authorization': 'Bearer ' + os.environ['AHUA_API_KEY'], 'Content-Type': 'application/json'}
 
-          def request(path, body=None):
-              req = Request('https://api.ahua.live/v1/' + path, data=body, headers=headers)
+          def report_http_error(label, error):
+              content_type = error.headers.get_content_type()
+              print(f'{label} returned HTTP {error.code} ({content_type})')
+              ray = error.headers.get('CF-Ray', '')
+              if re.fullmatch(r'[0-9a-fA-F]{16,32}(?:-[A-Z]{3})?', ray):
+                  print(f'{label} Cloudflare Ray ID: {ray}')
+              if error.headers.get('CF-Mitigated') == 'challenge':
+                  print(f'{label} was challenged by Cloudflare')
+                  return
+
+              with error:
+                  body = error.read(16384).decode('utf-8', errors='replace')
+              if content_type != 'application/json':
+                  if 'cloudflare' in body.casefold():
+                      print(f'{label} returned a Cloudflare-branded error')
+                  return
+              try:
+                  payload = json.loads(body)
+              except ValueError:
+                  return
+              if not isinstance(payload, dict) or not isinstance(payload.get('error'), dict):
+                  return
+              issue = payload['error']
+              message = str(issue.get('message', '')).casefold()
+              if re.search(r'ip.*(?:allowlist|white\s?list|not allowed|白名单|不允许|禁止|限制|解析)', message):
+                  reason = 'token IP restriction'
+              elif 'group' in message or '分组' in message:
+                  reason = 'channel group access'
+              elif 'model' in message or '模型' in message:
+                  reason = 'model access'
+              elif 'banned' in message or '封禁' in message or '禁用' in message:
+                  reason = 'account or key disabled'
+              else:
+                  reason = 'API rejected the request'
+              print(f'{label} JSON error category: {reason}')
+
+          def request(path, body=None, authenticated=True):
+              label = path if authenticated else f'{path} without credentials'
+              req = Request('https://api.ahua.live/v1/' + path, data=body, headers=headers if authenticated else {})
               try:
                   with opener.open(req, timeout=15) as response:
-                      print(f'{path} returned HTTP {response.status}')
-                      return json.load(response)
+                      print(f'{label} returned HTTP {response.status}')
+                      payload = json.load(response)
+                      return payload if isinstance(payload, dict) else {}
               except HTTPError as error:
-                  print(f'{path} returned HTTP {error.code}')
+                  report_http_error(label, error)
               except (URLError, TimeoutError, ValueError):
-                  print(f'{path} did not return a usable response')
+                  print(f'{label} did not return a usable response')
               return {}
 
           models = request('models')
+          if not models:
+              request('models', authenticated=False)
           if isinstance(models.get('data'), list):
               candidates = ['claude-haiku-4-5-20251001', 'gpt-5.6-luna', 'gpt-5.6-terra', 'gpt-5.6-sol', 'claude-sonnet-4-5-20250929', 'claude-sonnet-4-6']
               available = {item['id'] for item in models['data'] if isinstance(item, dict) and 'id' in item}
