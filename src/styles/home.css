@@ -189,6 +189,33 @@ h1, h2, h3, h4, h5, h6 {
     position: relative;
 }
 
+.hero-register {
+    position: absolute;
+    top: 0.75rem;
+    right: 0;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3em;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.1);
+    color: #fef3c7;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.hero-register strong {
+    color: #fcd34d;
+}
+
+.hero-register:hover,
+.hero-register:focus-visible {
+    border-color: #fcd34d;
+    background: rgba(251, 191, 36, 0.18);
+}
+
 .hero-badge {
     display: inline-flex;
     align-items: center;

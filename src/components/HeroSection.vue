@@ -6,26 +6,29 @@ const { content, status, copy } = useCopy('命令')
 
 <template>
 <section class="hero">
+          <a class="hero-register" href="https://api.ahua.live/register" target="_top">
+              注册即送 <strong>5 元</strong>体验额度 <span aria-hidden="true">→</span>
+          </a>
           <h1>
               <span class="text-line">Ahua API</span>
               <span class="text-line"><span class="gradient-text">统一中转站</span></span>
           </h1>
           <p class="hero-subtitle">
               <strong>纯血自建号池，定价接近成本。</strong><br>
-              面向平时自己订阅 ChatGPT Plus，又希望用 API 接入自己工具的用户。
+              把主流模型接入你的应用和工作流，按实际用量计费。
           </p>
           <dl class="hero-rates" aria-label="自建号池计费倍率">
               <div>
                   <dt>常规倍率</dt>
-                  <dd>0.5×</dd>
+                  <dd>0.4×</dd>
               </div>
               <div>
                   <dt>订阅倍率</dt>
-                  <dd>0.4×</dd>
+                  <dd>0.3×</dd>
               </div>
           </dl>
           <p class="hero-rate-note">
-              同一模型、同一计费口径下，按 0.4× 订阅倍率计费，同样预算比常规 0.5× 多用 25% 的 Token。
+              同一模型、同一计费口径下，订阅档用同样预算比常规档多用约三分之一的 Token。
           </p>
           <p class="hero-rate-note">
               如果你只看最低倍率，这里可能不适合你。遇到明显偏低的报价，建议先核实号池来源、实际调用的模型和计费口径。
