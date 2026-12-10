@@ -185,15 +185,15 @@ h1, h2, h3, h4, h5, h6 {
 /* ===== Hero 区域 ===== */
 .hero {
     text-align: center;
-    padding: 4rem 0 5rem;
-    position: relative;
+    /* The New API host header overlays the first 64px of the embedded homepage. */
+    padding: calc(64px + 1rem) 0 5rem;
 }
 
 .hero-register {
-    position: absolute;
-    top: 0.75rem;
-    right: 0;
-    display: inline-flex;
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 1rem auto;
     align-items: baseline;
     gap: 0.3em;
     padding: 0.35rem 0.75rem;
@@ -1303,7 +1303,7 @@ h1, h2, h3, h4, h5, h6 {
     }
 
     .hero {
-        padding: 3.5rem 0 4rem;
+        padding-bottom: 4rem;
     }
 
     .hero h1 {
