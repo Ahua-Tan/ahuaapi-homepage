@@ -17,22 +17,6 @@ const { content, status, copy } = useCopy('命令')
               <strong>纯血自建号池，定价接近成本。</strong><br>
               把主流模型接入你的应用和工作流，按实际用量计费。
           </p>
-          <dl class="hero-rates" aria-label="自建号池计费倍率">
-              <div>
-                  <dt>常规倍率</dt>
-                  <dd>0.4×</dd>
-              </div>
-              <div>
-                  <dt>订阅倍率</dt>
-                  <dd>0.3×</dd>
-              </div>
-          </dl>
-          <p class="hero-rate-note">
-              同一模型、同一计费口径下，订阅档用同样预算比常规档多用约三分之一的 Token。
-          </p>
-          <p class="hero-rate-note">
-              如果你只看最低倍率，这里可能不适合你。遇到明显偏低的报价，建议先核实号池来源、实际调用的模型和计费口径。
-          </p>
           <div class="cta-buttons">
               <a href="https://api.ahua.live/login" target="_top" class="btn btn-primary">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
